@@ -38,7 +38,7 @@
     "**/*.mts",
     "components/theme-provider.jsx",
     "app/layout.js"
-  ],
+, "app/page.jsx"  ],
   "exclude": [
     "node_modules"
   ]
