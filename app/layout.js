@@ -14,7 +14,7 @@ export default function RootLayout({
   children,
 }) {
   return (
-    <ClerkProvider apperarance={{
+    <ClerkProvider appearance={{
       baseTheme: dark,
     }}>
       <html

@@ -1,5 +1,5 @@
+import { checkUser } from "@/lib/checkUser";
 import Link from "next/link";
-import { auth } from "@clerk/nextjs/server";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { GraduationCap, LayoutDashboard, PenBox } from "lucide-react";
@@ -14,7 +14,9 @@ import { StarIcon } from "lucide-react";
 import { FileText } from "lucide-react";
 
 const Header = async () => {
-  const { userId } = await auth();
+  const user = await checkUser();
+
+  const userId = user?.clerkUserId;
 
   return (
     <header className="fixed top-0 w-full border-b bg-background/80 backdrop-blur-md z-50 supports-[backdrop-filter]:bg-background/60">

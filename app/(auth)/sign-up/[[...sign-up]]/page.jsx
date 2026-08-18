@@ -1,7 +1,7 @@
-import { signUp } from "@clerk/nextjs"
+import { SignUp } from "@clerk/nextjs";
 
 const Page = () => {
-  return <signUp />
+  return <SignUp />;
 };
 
 export default Page;

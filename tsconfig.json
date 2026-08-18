@@ -17,6 +17,7 @@
     "isolatedModules": true,
     "jsx": "react-jsx",
     "incremental": true,
+    "ignoreDeprecations": "6.0",
     "plugins": [
       {
         "name": "next"
@@ -37,8 +38,9 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts",
     "components/theme-provider.jsx",
-    "app/layout.js"
-, "app/page.jsx"  ],
+    "app/layout.js",
+    "app/page.jsx"
+  ],
   "exclude": [
     "node_modules"
   ]
