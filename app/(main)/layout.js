@@ -1,6 +1,5 @@
-import React from 'react'
 
-const MainLayout = () => {
+const MainLayout = ({children}) => {
   return (
     <div className="container mx-auto mt-24 mb-20">{children}</div>
   )
