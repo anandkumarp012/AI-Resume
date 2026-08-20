@@ -14,9 +14,13 @@ export const onboardingFormSchema = z.object({
     .min(0, "Experience must be at least 0 years")
     .max(50, "Experience must be at most 50 years")),
     skills: z.string().transform((val) => 
-    val
-    ? val.split(",").map((skill) => skill.trim()).filter(Boolean)
-    : undefined
-),
+        val
+            ? val
+            .split(",")
+            .map((skill) => skill
+            .trim())
+            .filter(Boolean)
+        : undefined
+    ),
 
 });
