@@ -2,6 +2,8 @@
 
 import { auth } from "@clerk/nextjs/server";
 import { db } from "../lib/prisma";
+import { generateAIInsights } from "./dashboard";
+import { toPrismaIndustryInsightsData } from "../lib/industry-insights";
 
 export async function updateUser(data) {
   const { userId } = await auth();
@@ -24,40 +26,43 @@ export async function updateUser(data) {
     const result = await db.$transaction(
       async (tx) => {
         // Find existing industry insights
-        let industryInsights = await tx.industryInsights.findUnique({
-          where: {
-            industry: data.industry,
-          },
-        });
+        let industryInsights =
+          await tx.industryInsights.findUnique({
+            where: {
+              industry: data.industry,
+            },
+          });
 
         // Create industry insights if they don't exist
         if (!industryInsights) {
-          industryInsights = await tx.industryInsights.create({
-            data: {
-              industry: data.industry,
-              salaryRanges: [],
-              growthRate: 0,
-              demandLevel: "Medium",
-              topSkills: [],
-              markOutlook: "Neutral",
-              keyTrends: [],
-              recommendedSkills: [],
-              nextUpdated: new Date(
-                Date.now() + 30 * 24 * 60 * 60 * 1000
-              ),
-            },
-          });
+          const insights = await generateAIInsights(
+            data.industry
+          );
+
+          industryInsights =
+            await tx.industryInsights.create({
+              data: {
+                ...toPrismaIndustryInsightsData(
+                  data.industry,
+                  insights
+                ),
+                nextUpdated: new Date(
+                  Date.now() +
+                    7 * 24 * 60 * 60 * 1000
+                ),
+              },
+            });
         }
 
         // Convert skills string into array
         const skillsArray = Array.isArray(data.skills)
-            ? data.skills
-            : data.skills
-                ? data.skills
-                    .split(",")
-                    .map((skill) => skill.trim())
-                    .filter(Boolean)
-                : [];
+          ? data.skills
+          : data.skills
+          ? data.skills
+              .split(",")
+              .map((skill) => skill.trim())
+              .filter(Boolean)
+          : [];
 
         // Update user
         const updatedUser = await tx.user.update({
@@ -99,10 +104,15 @@ export async function getUserOnboardingStatus() {
   const { userId } = await auth();
 
   if (!userId) {
-    throw new Error("User not authenticated");
+    return {
+      isAuthenticated: false,
+      isOnboarded: false,
+      insights: null,
+    };
   }
 
   try {
+    // Get the logged-in user
     const user = await db.user.findUnique({
       where: {
         clerkUserId: userId,
@@ -113,11 +123,33 @@ export async function getUserOnboardingStatus() {
     });
 
     if (!user) {
-      throw new Error("User not found");
+      return {
+        isAuthenticated: true,
+        isOnboarded: false,
+        insights: null,
+      };
     }
 
+    // User has not completed onboarding
+    if (!user.industry) {
+      return {
+        isAuthenticated: true,
+        isOnboarded: false,
+        insights: null,
+      };
+    }
+
+    // Get industry insights
+    const insights = await db.industryInsights.findUnique({
+      where: {
+        industry: user.industry,
+      },
+    });
+
     return {
-      isOnboarded: !!user.industry,
+      isAuthenticated: true,
+      isOnboarded: true,
+      insights,
     };
   } catch (error) {
     console.error(

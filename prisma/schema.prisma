@@ -4,7 +4,6 @@
 // Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
 // Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
-
 generator client {
   provider = "prisma-client"
   output   = "../lib/generated/prisma"
@@ -28,35 +27,52 @@ enum DemandLevel {
 }
 
 model User {
-  id           String   @id @default(uuid())
-  clerkUserId  String   @unique
-  email        String   @unique
-  name         String?
-  imageUrl     String?
-  industry     String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id          String   @id @default(uuid())
+  clerkUserId String   @unique
+  email       String   @unique
+  name        String?
+  imageUrl    String?
+  industry    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  // Profile fields
-  bio          String?
-  experience   Int?
-  skills String[] @default([])
+  bio        String?
+  experience Int?
+  skills     String[] @default([])
 
-  assessments  Assessment[]
-  resume       Resume?
-  coverLetter  CoverLetter[]
+  assessments Assessment[]
+  resume      Resume?
+  coverLetter CoverLetter[]
+
+  industryInsights IndustryInsights? @relation(fields: [industry], references: [industry])
+}
+
+model IndustryInsights {
+  id                String      @id @default(cuid())
+  industry          String      @unique
+  salaryRanges      Json[]
+  growthRate        Float
+  demandLevel       DemandLevel
+  topSkills         String[]
+  markOutlook       MarkOutlook
+  keyTrends         String[]
+  recommendedSkills String[]
+  lastUpdated       DateTime    @default(now())
+  nextUpdated       DateTime
+
+  users User[]
 }
 
 model Assessment {
-  id              String   @id @default(cuid())
-  userId          String
-  user            User     @relation(fields: [userId], references: [id])
-  quizScore       Float
-  questions       String
-  category        String
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id])
+  quizScore      Float
+  questions      String
+  category       String
   improvementTip String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   @@index([userId])
 }
@@ -82,20 +98,4 @@ model CoverLetter {
   updatedAt      DateTime @updatedAt
 
   @@index([userId])
-}
-
-model IndustryInsights {
-  id                  String       @id @default(cuid())
-  industry            String       @unique
-  salaryRanges        Json[]
-  growthRate          Float
-  demandLevel         DemandLevel
-  topSkills           String[]
-  markOutlook         MarkOutlook
-  keyTrends           String[]
-  recommendedSkills   String[]
-  lastUpdated         DateTime     @default(now())
-  nextUpdated         DateTime
-
-  @@index([industry])
 }
