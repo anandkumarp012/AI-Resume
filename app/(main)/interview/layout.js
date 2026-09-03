@@ -8,7 +8,7 @@ const DashboardLayout = ({ children }) => {
       <Suspense
         fallback={
           <div className="mt-10 flex items-center justify-center">
-            <BounceLoader color="gray" />
+            <BounceLoader color="white" />
           </div>
         }
       >
