@@ -14,6 +14,7 @@ const useFetch = (cb) => {
     try {
       const result = await cb(...args);
       setData(result);
+      return result;
     } catch (err) {
       setError(err);
       toast.error(err.message);
