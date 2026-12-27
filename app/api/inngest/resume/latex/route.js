@@ -6,7 +6,7 @@ import { promisify } from "util";
 import { mkdtemp, readFile, rm, writeFile } from "fs/promises";
 import path from "path";
 import os from "os";
-import { renderLatexResume } from "../../../../lib/latex-resume.js";
+import { renderLatexResume } from "@/lib/latex-resume.js";
 
 export const runtime = "nodejs";
 export const maxDuration = 90;
