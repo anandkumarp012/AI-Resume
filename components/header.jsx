@@ -1,6 +1,5 @@
 import { checkUser } from "@/lib/checkUser";
 import Link from "next/link";
-import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { GraduationCap, LayoutDashboard, PenBox } from "lucide-react";
 import { SignInButton, UserButton } from "@clerk/nextjs";
@@ -21,14 +20,11 @@ const Header = async () => {
   return (
     <header className="fixed top-0 w-full border-b bg-background/80 backdrop-blur-md z-50 supports-[backdrop-filter]:bg-background/60">
       <nav className="container mx-auto flex items-center justify-between h-16 px-4">
-        <Link href="/">
-          <Image
-            src="/logo.png"
-            alt="Sensai Logo"
-            width={200}
-            height={60}
-            className="h-12 py-1 w-auto object-contain"
-          />
+        <Link
+          href="/"
+          className="text-lg font-bold tracking-tight text-foreground sm:text-xl"
+        >
+          AI ResumeHandler
         </Link>
 
         <div className="flex items-center space-x-2 md:space-x-4">

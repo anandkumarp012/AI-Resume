@@ -18,12 +18,12 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { saveResume } from "@/action/resume";
 import { EntryForm } from "./entry-form";
 import useFetch from "@/hooks/use-fetch";
 import { useUser } from "@clerk/nextjs";
 import { entriesToMarkdown } from "@/app/lib/helper";
 import { resumeSchema } from "@/app/lib/schema";
+import { saveResume, tailorResumeFromUpload } from "@/action/resume";
 
 export default function ResumeBuilder({ initialContent }) {
   const [activeTab, setActiveTab] = useState("edit");
@@ -111,6 +111,47 @@ export default function ResumeBuilder({ initialContent }) {
   };
 
   const [isGenerating, setIsGenerating] = useState(false);
+  const [latexTemplate, setLatexTemplate] = useState("modern");
+  const [isLatexGenerating, setIsLatexGenerating] = useState(false);
+  const [resumeFile, setResumeFile] = useState(null);
+  const [jobDescription, setJobDescription] = useState("");
+  const [isTailoring, setIsTailoring] = useState(false);
+  const [tailoringReport, setTailoringReport] = useState(null);
+
+  const handleTailorResume = async () => {
+    if (!resumeFile) {
+      toast.error("Please upload your existing resume.");
+      return;
+    }
+
+    if (!jobDescription.trim()) {
+      toast.error("Please paste the company's job description.");
+      return;
+    }
+
+    setIsTailoring(true);
+    setTailoringReport(null);
+
+    try {
+      const formData = new FormData();
+      formData.append("resumeFile", resumeFile);
+      formData.append("jobDescription", jobDescription);
+
+      const result = await tailorResumeFromUpload(formData);
+
+      setPreviewContent(result.tailoredResume);
+      setTailoringReport(result);
+      setActiveTab("preview");
+      setResumeMode("edit");
+
+      toast.success("Your resume has been tailored successfully.");
+    } catch (error) {
+      console.error("Resume tailoring error:", error);
+      toast.error(error.message || "Failed to tailor your resume.");
+    } finally {
+      setIsTailoring(false);
+    }
+  };
 
   const generatePDF = async () => {
     setIsGenerating(true);
@@ -132,6 +173,45 @@ export default function ResumeBuilder({ initialContent }) {
       setIsGenerating(false);
     }
   };
+  
+  const generateLatexPDF = async () => {
+    setIsLatexGenerating(true);
+
+    try {
+      const response = await fetch("/api/resume/latex", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          content: previewContent || "",
+          templateId: latexTemplate,
+        }),
+      });
+
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.error || "Failed to generate LaTeX PDF");
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = "resume-latex.pdf";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+
+      toast.success("LaTeX resume PDF downloaded!");
+    } catch (error) {
+      console.error("LaTeX PDF generation error:", error);
+      toast.error(error.message || "Could not generate LaTeX PDF");
+    } finally {
+      setIsLatexGenerating(false);
+    }
+  };
+
 
   const onSubmit = async (data) => {
     try {
@@ -153,7 +233,7 @@ export default function ResumeBuilder({ initialContent }) {
         <h1 className="font-bold gradient-title text-5xl md:text-6xl">
           Resume Builder
         </h1>
-        <div className="space-x-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="destructive"
             onClick={handleSubmit(onSubmit)}
@@ -171,21 +251,154 @@ export default function ResumeBuilder({ initialContent }) {
               </>
             )}
           </Button>
+          
           <Button onClick={generatePDF} disabled={isGenerating}>
             {isGenerating ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 Generating PDF...
               </>
             ) : (
               <>
-                <Download className="h-4 w-4" />
+                <Download className="mr-2 h-4 w-4" />
                 Download PDF
               </>
             )}
           </Button>
+
+          <select
+            aria-label="LaTeX resume template"
+            value={latexTemplate}
+            onChange={(event) => setLatexTemplate(event.target.value)}
+            className="h-10 rounded-md border bg-background px-3 text-sm"
+          >
+            <option value="modern">Modern Template</option>
+            <option value="classic">Classic Template</option>
+            <option value="compact">Compact Template</option>
+          </select>
+
+          <Button
+            type="button"
+            onClick={generateLatexPDF}
+            disabled={isLatexGenerating}
+          >
+            {isLatexGenerating ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Generating LaTeX...
+              </>
+            ) : (
+              <>
+                <Download className="mr-2 h-4 w-4" />
+                Download LaTeX PDF
+              </>
+            )}
+          </Button>
+
         </div>
       </div>
+
+      <div className="space-y-5 rounded-xl border p-5">
+        <div>
+          <h2 className="text-xl font-semibold">
+            Tailor Existing Resume with AI
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Upload your current resume and paste the job description.
+            Gemini will tailor the content to the role.
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <label htmlFor="resume-upload" className="text-sm font-medium">
+            Upload Existing Resume (PDF or DOCX)
+          </label>
+          <input
+            id="resume-upload"
+            type="file"
+            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            onChange={(event) =>
+              setResumeFile(event.target.files?.[0] || null)
+            }
+            className="block w-full rounded-md border p-3 text-sm"
+          />
+          {resumeFile && (
+            <p className="text-sm text-muted-foreground">
+              Selected: {resumeFile.name}
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-2">
+          <label htmlFor="job-description" className="text-sm font-medium">
+            Company Job Description
+          </label>
+          <Textarea
+            id="job-description"
+            value={jobDescription}
+            onChange={(event) => setJobDescription(event.target.value)}
+            placeholder="Paste the complete job description here..."
+            className="min-h-40"
+          />
+        </div>
+
+        <Button
+          type="button"
+          onClick={handleTailorResume}
+          disabled={isTailoring}
+          className="w-full"
+        >
+          {isTailoring ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Analyzing and Tailoring Resume...
+            </>
+          ) : (
+            "Generate Tailored Resume with AI"
+          )}
+        </Button>
+      </div>
+
+      {tailoringReport && (
+        <div className="space-y-4 rounded-xl border p-5">
+          <h3 className="text-lg font-semibold">AI Analysis Report</h3>
+
+          <div>
+            <h4 className="mb-2 font-medium">Improvements</h4>
+            {tailoringReport.suggestions.length > 0 ? (
+              <ul className="list-disc space-y-1 pl-5 text-sm">
+                {tailoringReport.suggestions.map((item, index) => (
+                  <li key={index}>{item}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No additional suggestions returned.
+              </p>
+            )}
+          </div>
+
+          <div>
+            <h4 className="mb-2 font-medium">Matched Keywords</h4>
+            <p className="text-sm">
+              {tailoringReport.matchedKeywords.join(", ") || "None identified"}
+            </p>
+          </div>
+
+          <div>
+            <h4 className="mb-2 font-medium">
+              Requirements Not Evidenced in Resume
+            </h4>
+            <p className="text-sm">
+              {tailoringReport.missingKeywords.join(", ") || "None identified"}
+            </p>
+          </div>
+
+          <p className="text-sm text-muted-foreground">
+            Review all AI-generated changes before saving or applying.
+          </p>
+        </div>
+      )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
